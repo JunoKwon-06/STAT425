@@ -1,0 +1,11 @@
+---
+title: "STAT425 Final Project"
+author: "Mino Wang, Juno Kwon, Alex Huang"
+date: "2026-12-03"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+hello worold
