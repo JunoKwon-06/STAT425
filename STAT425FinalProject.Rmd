@@ -8,7 +8,25 @@ output: pdf_document
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
-hello worold
+
+```{r}
+original <- read.csv("data/County Data.csv")
+original[original$BachelorRate > original$HighSchoolRate, ]
+
+plot(original$PerCapitaIncome, original$MedianIncome,
+     xlab = "Per Capita Income",
+     ylab = "Median Household Income")
+```
+We want to fix the data for swapped values in HighSchoolRate and BachelorRate in Benton County, MO
 
 
-bruh 123
+
+```{r}
+data <- read.csv("data/County Data.csv")
+i <- data$BachelorRate > data$HighSchoolRate
+temp <- data$BachelorRate[i]
+data$BachelorRate[i] <- data$HighSchoolRate[i]
+data$HighSchoolRate[i] <- temp
+data
+```
+
