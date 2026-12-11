@@ -255,3 +255,8 @@ Overall F-statistic = 229.9 while p-value < 2.2e-16
 RSE = $7,060
 Overall F-test rejects the null hypothesis that all slope coefficients are zero which means at least one predictor is significantly associated with median household income.
 One interesting thing to note is that HighSchoolRate isn't significant despite it having a somewhat positive marginal correlation with income. Also, weakly correlated predictors became significant which shows it was a good call not to immediately exclude predictors based on their individual correlation with income.
+The initial multiple linear regression model included 14 predictors representing educational, economic, demographic, geographic, and environmental characteristics. The model achieved an R-squared of 0.8507 and an adjusted R-squared of 0.8470, explaining approximately 85.07% of the observed variation in median household income. The overall F-test was statistically significant, with an F-statistic of 229.9 and a p-value less than 0.001. Most regression coefficients were statistically significant at the 0.05 significance level, with the exceptions of HighSchoolRate and the Micropolitan indicator. Further regression diagnostics will be conducted before modifying the model.
+
+---------
+Regression Diagnostics
+
