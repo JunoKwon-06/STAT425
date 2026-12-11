@@ -22,11 +22,42 @@ We want to fix the data for swapped values in HighSchoolRate and BachelorRate in
 
 
 ```{r}
-data <- read.csv("data/County Data.csv")
-i <- data$BachelorRate > data$HighSchoolRate
-temp <- data$BachelorRate[i]
-data$BachelorRate[i] <- data$HighSchoolRate[i]
-data$HighSchoolRate[i] <- temp
-data
-```
+cleaned <- read.csv("County_Data_Cleaned.csv")
 
+library(ggplot2)
+variable <- "AnnualPrecip"
+
+ggplot(cleaned, aes(y = .data[[variable]])) +
+  geom_boxplot(fill = "steelblue", alpha = 0.7) +
+  labs(
+    title = paste("Distribution of", variable),
+    y = variable,
+    x = NULL
+  ) +
+  theme_minimal()
+
+library(dplyr)
+
+bottom_5 <- cleaned %>%
+  slice_min(order_by = .data[[variable]], n = 5) %>%
+  select(County, State, all_of(variable))
+
+# Top 5 counties
+top_5 <- cleaned %>%
+  slice_max(order_by = .data[[variable]], n = 5) %>%
+  select(County, State, all_of(variable))
+
+# Display results
+bottom_5
+top_5
+
+
+lower_bound <- 1200000
+
+cleaned %>%
+  filter(.data[[variable]] > lower_bound) %>%
+  select(County, State, all_of(variable)) %>%
+  arrange(desc(.data[[variable]]))
+
+```
+the code above shows boxplot for each individual variable (just change the variable) to watch for outliers
