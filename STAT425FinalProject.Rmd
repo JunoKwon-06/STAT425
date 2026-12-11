@@ -9,6 +9,16 @@ output: pdf_document
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
+Setup
+```{r}
+
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(corrplot)
+```
+
+
 ```{r}
 original <- read.csv("data/County Data.csv")
 original[original$BachelorRate > original$HighSchoolRate, ]
@@ -19,12 +29,14 @@ plot(original$PerCapitaIncome, original$MedianIncome,
 ```
 We want to fix the data for swapped values in HighSchoolRate and BachelorRate in Benton County, MO
 
-
-
 ```{r}
 cleaned <- read.csv("County_Data_Cleaned.csv")
+```
+-------------------
+EDA
 
-library(ggplot2)
+```{r}
+
 variable <- "AnnualPrecip"
 
 ggplot(cleaned, aes(y = .data[[variable]])) +
@@ -51,8 +63,12 @@ top_5 <- cleaned %>%
 bottom_5
 top_5
 
+Q1 <- quantile(cleaned[[variable]], 0.25)
+Q3 <- quantile(cleaned[[variable]], 0.75)
+IQR_value <- IQR(cleaned[[variable]])
 
-lower_bound <- 1200000
+lower_bound <- Q1 - 1.5 * IQR_value
+upper_bound <- Q3 + 1.5 * IQR_value
 
 cleaned %>%
   filter(.data[[variable]] > lower_bound) %>%
@@ -61,3 +77,181 @@ cleaned %>%
 
 ```
 the code above shows boxplot for each individual variable (just change the variable) to watch for outliers
+
+```{r}
+summary(cleaned)
+colSums(is.na(cleaned))
+sum(duplicated(cleaned))
+```
+Summary Statistics: No immediate data quality issues
+Some variables seem right skewed: MedianIncome, PerCapitalIncome, MedianHomeValue, MedianRent, LaborForce2026, Unemployed2026
+
+```{r}
+cleaned %>%
+  select(where(is.numeric)) %>%
+  select(-FIPS) %>%
+  pivot_longer(
+    cols = -MedianIncome,
+    names_to = "Predictor",
+    values_to = "Value"
+  ) %>%
+  ggplot(aes(x = Value, y = MedianIncome)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm", se = FALSE,
+              color = "red") +
+  facet_wrap(~ Predictor, scales = "free_x",
+             ncol = 4) +
+  labs(y = "Median Household Income",
+       x = NULL) +
+  theme_minimal()
+```
+Potential Multicollinearity may exist between:
+MedianHomeValue and MedianRent, UnempRate2025 and UnempRate2026, LaborForce2026 and Unemployed2026, BachelorRate and HighSchoolRate(we were told they aren't highly correlated)
+```{r}
+cor(cleaned$BachelorRate, cleaned$HighSchoolRate)
+```
+cor = 0.5520671
+
+```{r}
+ggplot(cleaned, aes(x = MetroStatus, y = MedianIncome)) +
+  geom_boxplot(fill = "steelblue", alpha = 0.7) +
+  labs(
+    title = "Median Household Income by Metropolitan Status",
+    x = "Metropolitan Status",
+    y = "Median Household Income"
+  )
+```
+Metropolitian counties have higher median household incomes and greater variability compared to other counties. Mircopolitan and nonmetropolitan counties have relatively similar income distributions. Metropolitan status will be kept as a candidate predictor.
+
+```{r}
+ggplot(cleaned, aes(x = CensusRegion, y = MedianIncome)) +
+  geom_boxplot(fill = "steelblue", alpha = 0.7) +
+  labs(
+    title = "Median Income by Census Region",
+    x = "Census Region",
+    y = "Median Household Income"
+  )
+```
+```{r}
+cleaned %>%
+  group_by(CensusRegion) %>%
+  summarise(
+    n = n(),
+    Mean = mean(MedianIncome),
+    Median = median(MedianIncome),
+    SD = sd(MedianIncome)
+  )
+```
+Northeast: Highest mean and median household income.
+South: Lowest mean and median household income, but the greatest variability and numerous upper outliers.
+Midwest: Lowest variability, based on its standard deviation.
+West: Second-highest median household income.
+Unequal sample sizes: The Northeast has considerably fewer observations than the other regions.
+
+The Northeast has the highest median household income, followed by the West, Midwest, and South. The South has the greatest variability in median household income, while the Midwest has the lowest variability. These differences suggest that geographic location may be associated with median household income. Therefore, CensusRegion will be retained as a candidate predictor for the initial multiple linear regression model.
+
+```{r}
+ggplot(cleaned, aes(x = CensusDivision, y = MedianIncome)) +
+  geom_boxplot(fill = "steelblue", alpha = 0.7) +
+  labs(
+    title = "Median Income by Census Division",
+    x = "Census Division",
+    y = "Median Household Income"
+  )
+```
+
+```{r}
+cleaned %>%
+  group_by(CensusDivision) %>%
+  summarise(
+    n = n(),
+    Mean = mean(MedianIncome),
+    Median = median(MedianIncome),
+    SD = sd(MedianIncome)
+  )
+```
+New England: Highest mean and median income, but only 13 observations.
+East South Central: Lowest mean and median income.
+South Atlantic: Greatest variability and numerous upper outliers.
+West North Central: Lowest variability.
+Unequal sample sizes: Sample sizes range from 13 to 146 counties.
+
+New England and Pacific have the highest median household incomes, while East South Central has the lowest. South Atlantic has the greatest variability and contains several upper outliers. There are also substantial differences in sample sizes across census divisions, with New England containing only 13 observations. These findings suggest that geographic location may be associated with median household income.
+
+```{r}
+## Corelation matrix
+numeric_data <- cleaned %>%
+  select(where(is.numeric)) %>%
+  select(-FIPS)
+
+cor_matrix <- cor(numeric_data)
+
+round(sort(cor_matrix[, "MedianIncome"],
+           decreasing = TRUE), 3)
+```
+
+```{r}
+corrplot(cor_matrix,
+         method = "color",
+         type = "upper",
+         tl.col = "black",
+         tl.srt = 45,
+         tl.cex = 0.7)
+```
+
+```{r}
+predictor_cor <- cor_matrix[
+  rownames(cor_matrix) != "MedianIncome",
+  colnames(cor_matrix) != "MedianIncome"
+]
+
+high_cor <- which(
+  abs(predictor_cor) > 0.7 &
+  upper.tri(predictor_cor),
+  arr.ind = TRUE
+)
+
+data.frame(
+  Predictor1 = rownames(predictor_cor)[high_cor[, 1]],
+  Predictor2 = colnames(predictor_cor)[high_cor[, 2]],
+  Correlation = predictor_cor[high_cor]
+)
+```
+PerCapitaIncome and MedianRent have the strongest positive correlations with median household income.
+PovertyRate has the strongest negative correlation.
+Education and broadband access have relatively strong positive associations.
+Climate variables and several demographic variables have relatively weak marginal linear relationships.
+
+The correlation analysis identified pairs of highly correlated predictors, particularly LaborForce2026 and Unemployed2026 (0.9805), UnempRate2025 and UnempRate2026 (0.8593), and MedianHomeValue and MedianRent (0.8454). To reduce potential multicollinearity and redundant information, we will initially retain UnempRate2026 and MedianHomeValue while excluding their highly correlated counterparts. BachelorRate and HighSchoolRate will both be retained due to their moderate correlation of 0.5521. Further assessment of multicollinearity will be conducted using VIF.
+
+-------------------
+MLR
+```{r}
+cleaned$MetroStatus <- factor(cleaned$MetroStatus)
+cleaned$CensusRegion <- factor(cleaned$CensusRegion)
+cleaned$CensusDivision <- factor(cleaned$CensusDivision)
+
+levels(cleaned$MetroStatus)
+levels(cleaned$CensusRegion)
+```
+```{r}
+full_model <- lm(
+  MedianIncome ~ BachelorRate + HighSchoolRate +
+    UnempRate2026 + MedianHomeValue +
+    HomeownershipRate + BroadbandRate +
+    CommuteTime + UninsuredRate +
+    Age65Plus + Under18 +
+    AvgTemp + AnnualPrecip +
+    MetroStatus + CensusRegion,
+  data = cleaned
+)
+
+summary(full_model)
+```
+Good start so far, MLR model has a good fit explaining about 85.07% of the variation in median household income. Most of our predictors are also statistically significant at a = 0.05 except for HighSchoolRate and Micropolitan.
+R-squared = 0.8507
+Adjusted R-squared = 0.8470
+Overall F-statistic = 229.9 while p-value < 2.2e-16
+RSE = $7,060
+Overall F-test rejects the null hypothesis that all slope coefficients are zero which means at least one predictor is significantly associated with median household income.
+One interesting thing to note is that HighSchoolRate isn't significant despite it having a somewhat positive marginal correlation with income. Also, weakly correlated predictors became significant which shows it was a good call not to immediately exclude predictors based on their individual correlation with income.
