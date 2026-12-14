@@ -2,7 +2,9 @@
 title: "STAT425 Final Project"
 author: "Mino Wang, Juno Kwon, Alex Huang"
 date: "2026-12-03"
-output: pdf_document
+output:
+  html_document:
+    df_print: paged
 ---
 
 ```{r setup, include=FALSE}
@@ -284,8 +286,6 @@ library(lmtest)
 
 bptest(full_model)
 shapiro.test(residuals(full_model))
-
-
 ```
 
 ```{r}
@@ -305,63 +305,10 @@ plot(sqrt_model)
 bptest(sqrt_model)
 shapiro.test(residuals(sqrt_model))
 
-par(mfrow = c(2, 2))
-plot(cleaned$MedianHomeValue, residuals(sqrt_model))
-abline(h = 0)
-plot(cleaned$BachelorRate, residuals(sqrt_model))
-abline(h = 0)
-plot(cleaned$UnempRate2026, residuals(sqrt_model))
-abline(h = 0)
-plot(cleaned$BroadbandRate, residuals(sqrt_model))
-abline(h = 0)
 
-log_home_model <- lm(
-  sqrt(MedianIncome) ~ BachelorRate + HighSchoolRate +
-    UnempRate2026 + log(MedianHomeValue) +
-    HomeownershipRate + BroadbandRate +
-    CommuteTime + UninsuredRate +
-    Age65Plus + Under18 +
-    AvgTemp + AnnualPrecip +
-    MetroStatus + CensusRegion,
-  data = cleaned
-)
+AIC(sqrt_model, full_model)
+BIC(sqrt_model, full_model)
 
-
-AIC(sqrt_model, log_home_model)
-BIC(sqrt_model, log_home_model)
-
-par(mfrow = c(2, 2))
-plot(log_home_model)
-
-quadratic_model <- lm(
-  sqrt(MedianIncome) ~ BachelorRate + HighSchoolRate +
-    UnempRate2026 + MedianHomeValue +
-    HomeownershipRate + BroadbandRate +
-    I(BroadbandRate^2) +
-    CommuteTime + UninsuredRate +
-    Age65Plus + Under18 +
-    AvgTemp + AnnualPrecip +
-    MetroStatus + CensusRegion,
-  data = cleaned
-)
-
-
-anova(sqrt_model, quadratic_model)
-
-AIC(sqrt_model, quadratic_model)
-BIC(sqrt_model, quadratic_model)
-
-par(mfrow = c(2, 2))
-plot(quadratic_model)
-
-AIC(sqrt_model, log_home_model, quadratic_model)
-BIC(sqrt_model, log_home_model, quadratic_model)
-
-bptest(quadratic_model)
-
-shapiro.test(residuals(quadratic_model))
-
-max(cooks.distance(quadratic_model))
 
 reduced_model <- lm(
   sqrt(MedianIncome) ~ BachelorRate + HighSchoolRate +
@@ -376,10 +323,10 @@ reduced_model <- lm(
 )
 
 
-anova(reduced_model, quadratic_model)
+anova(reduced_model, sqrt_model)
 
-AIC(reduced_model, quadratic_model)
-BIC(reduced_model, quadratic_model)
+AIC(reduced_model, sqrt_model)
+BIC(reduced_model, sqrt_model)
 
 par(mfrow = c(2, 2))
 plot(reduced_model)
