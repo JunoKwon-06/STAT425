@@ -315,5 +315,113 @@ plot(cleaned$UnempRate2026, residuals(sqrt_model))
 abline(h = 0)
 plot(cleaned$BroadbandRate, residuals(sqrt_model))
 abline(h = 0)
+
+log_home_model <- lm(
+  sqrt(MedianIncome) ~ BachelorRate + HighSchoolRate +
+    UnempRate2026 + log(MedianHomeValue) +
+    HomeownershipRate + BroadbandRate +
+    CommuteTime + UninsuredRate +
+    Age65Plus + Under18 +
+    AvgTemp + AnnualPrecip +
+    MetroStatus + CensusRegion,
+  data = cleaned
+)
+
+summary(log_home_model)
+
+AIC(sqrt_model, log_home_model)
+BIC(sqrt_model, log_home_model)
+
+par(mfrow = c(2, 2))
+plot(log_home_model)
+
+quadratic_model <- lm(
+  sqrt(MedianIncome) ~ BachelorRate + HighSchoolRate +
+    UnempRate2026 + MedianHomeValue +
+    HomeownershipRate + BroadbandRate +
+    I(BroadbandRate^2) +
+    CommuteTime + UninsuredRate +
+    Age65Plus + Under18 +
+    AvgTemp + AnnualPrecip +
+    MetroStatus + CensusRegion,
+  data = cleaned
+)
+
+summary(quadratic_model)
+
+anova(sqrt_model, quadratic_model)
+
+AIC(sqrt_model, quadratic_model)
+BIC(sqrt_model, quadratic_model)
+
+par(mfrow = c(2, 2))
+plot(quadratic_model)
+
+AIC(sqrt_model, log_home_model, quadratic_model)
+BIC(sqrt_model, log_home_model, quadratic_model)
+
+bptest(quadratic_model)
+
+shapiro.test(residuals(quadratic_model))
+
+max(cooks.distance(quadratic_model))
+
+reduced_model <- lm(
+  sqrt(MedianIncome) ~ BachelorRate + HighSchoolRate +
+    UnempRate2026 + MedianHomeValue +
+    HomeownershipRate + BroadbandRate +
+    I(BroadbandRate^2) +
+    CommuteTime +
+    Age65Plus + Under18 +
+    AnnualPrecip +
+    MetroStatus + CensusRegion,
+  data = cleaned
+)
+
+summary(reduced_model)
+
+anova(reduced_model, quadratic_model)
+
+AIC(reduced_model, quadratic_model)
+BIC(reduced_model, quadratic_model)
+
+par(mfrow = c(2, 2))
+plot(reduced_model)
+
+bptest(reduced_model)
+shapiro.test(residuals(reduced_model))
+
+max(cooks.distance(reduced_model))
+
+interaction_model <- lm(
+  sqrt(MedianIncome) ~ BachelorRate * MetroStatus +
+    HighSchoolRate + UnempRate2026 +
+    MedianHomeValue + HomeownershipRate +
+    BroadbandRate + I(BroadbandRate^2) +
+    CommuteTime + Age65Plus + Under18 +
+    AnnualPrecip + CensusRegion,
+  data = cleaned
+)
+
+summary(interaction_model)
+
+anova(reduced_model, interaction_model)
+
+AIC(reduced_model, interaction_model)
+BIC(reduced_model, interaction_model)
+
+par(mfrow = c(2, 2))
+plot(interaction_model)
+
+bptest(interaction_model)
+
+shapiro.test(residuals(interaction_model))
+
+max(cooks.distance(interaction_model))
+
+final_model <- interaction_model
+
+summary(final_model)
+confint(final_model)
 ```
 
