@@ -314,7 +314,7 @@ reduced_model <- lm(
   sqrt(MedianIncome) ~ BachelorRate + HighSchoolRate +
     UnempRate2026 + MedianHomeValue +
     HomeownershipRate + BroadbandRate +
-    I(BroadbandRate^2) +
+    BroadbandRate +
     CommuteTime +
     Age65Plus + Under18 +
     AnnualPrecip +
@@ -340,7 +340,7 @@ interaction_model <- lm(
   sqrt(MedianIncome) ~ BachelorRate * MetroStatus +
     HighSchoolRate + UnempRate2026 +
     MedianHomeValue + HomeownershipRate +
-    BroadbandRate + I(BroadbandRate^2) +
+    BroadbandRate +
     CommuteTime + Age65Plus + Under18 +
     AnnualPrecip + CensusRegion,
   data = cleaned
