@@ -2,9 +2,7 @@
 title: "STAT425 Final Project"
 author: "Mino Wang, Juno Kwon, Alex Huang"
 date: "2026-12-03"
-output:
-  html_document:
-    df_print: paged
+output: pdf_document
 ---
 
 ```{r setup, include=FALSE}
@@ -12,12 +10,13 @@ knitr::opts_chunk$set(echo = TRUE)
 ```
 
 Setup
-```{r, message=FALSE}
+```{r}
 
 library(ggplot2)
 library(dplyr)
 library(tidyr)
 library(corrplot)
+library(patchwork)
 ```
 
 
@@ -29,7 +28,6 @@ plot(original$PerCapitaIncome, original$MedianIncome,
      xlab = "Per Capita Income",
      ylab = "Median Household Income")
 ```
-
 We want to fix the data for swapped values in HighSchoolRate and BachelorRate in Benton County, MO
 
 ```{r}
@@ -173,6 +171,25 @@ cleaned %>%
     SD = sd(MedianIncome)
   )
 ```
+```{r}
+#Combining boxplots
+p1 <- ggplot(cleaned, aes(x = MetroStatus, y = MedianIncome)) +
+  geom_boxplot(fill = "steelblue", alpha = 0.7) +
+  labs(
+    x = "Metropolitan Status",
+    y = "Median Household Income"
+  )
+
+p2 <- ggplot(cleaned, aes(x = CensusRegion, y = MedianIncome)) +
+  geom_boxplot(fill = "steelblue", alpha = 0.7) +
+  labs(
+    x = "Census Region",
+    y = NULL
+  )
+
+p1 + p2
+```
+
 New England: Highest mean and median income, but only 13 observations.
 East South Central: Lowest mean and median income.
 South Atlantic: Greatest variability and numerous upper outliers.
