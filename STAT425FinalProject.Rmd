@@ -35,6 +35,7 @@ We want to fix the data for swapped values in HighSchoolRate and BachelorRate in
 ```{r}
 cleaned <- read.csv("County_Data_Cleaned.csv")
 ```
+
 -------------------
 EDA
 
@@ -79,6 +80,7 @@ cleaned %>%
   arrange(desc(.data[[variable]]))
 
 ```
+
 the code above shows boxplot for each individual variable (just change the variable) to watch for outliers
 
 ```{r}
@@ -86,6 +88,7 @@ summary(cleaned)
 colSums(is.na(cleaned))
 sum(duplicated(cleaned))
 ```
+
 Summary Statistics: No immediate data quality issues
 Some variables seem right skewed: MedianIncome, PerCapitalIncome, MedianHomeValue, MedianRent, LaborForce2026, Unemployed2026
 
@@ -108,11 +111,15 @@ cleaned %>%
        x = NULL) +
   theme_minimal()
 ```
+
 Potential Multicollinearity may exist between:
-MedianHomeValue and MedianRent, UnempRate2025 and UnempRate2026, LaborForce2026 and Unemployed2026, BachelorRate and HighSchoolRate(we were told they aren't highly correlated)
+MedianHomeValue and MedianRent, UnempRate2025 and UnempRate2026, LaborForce2026 and Unemployed2026, 
+BachelorRate and HighSchoolRate(we were told they aren't highly correlated)
+
 ```{r}
 cor(cleaned$BachelorRate, cleaned$HighSchoolRate)
 ```
+
 cor = 0.5520671
 
 ```{r}
@@ -124,6 +131,7 @@ ggplot(cleaned, aes(x = MetroStatus, y = MedianIncome)) +
     y = "Median Household Income"
   )
 ```
+
 Metropolitian counties have higher median household incomes and greater variability compared to other counties. Mircopolitan and nonmetropolitan counties have relatively similar income distributions. Metropolitan status will be kept as a candidate predictor.
 
 ```{r}
@@ -145,6 +153,7 @@ cleaned %>%
     SD = sd(MedianIncome)
   )
 ```
+
 Northeast: Highest mean and median household income.
 South: Lowest mean and median household income, but the greatest variability and numerous upper outliers.
 Midwest: Lowest variability, based on its standard deviation.
@@ -173,6 +182,7 @@ cleaned %>%
     SD = sd(MedianIncome)
   )
 ```
+
 New England: Highest mean and median income, but only 13 observations.
 East South Central: Lowest mean and median income.
 South Atlantic: Greatest variability and numerous upper outliers.
@@ -220,6 +230,7 @@ data.frame(
   Correlation = predictor_cor[high_cor]
 )
 ```
+
 PerCapitaIncome and MedianRent have the strongest positive correlations with median household income.
 PovertyRate has the strongest negative correlation.
 Education and broadband access have relatively strong positive associations.
@@ -251,6 +262,7 @@ full_model <- lm(
 
 summary(full_model)
 ```
+
 Good start so far, MLR model has a good fit explaining about 85.07% of the variation in median household income. Most of our predictors are also statistically significant at a = 0.05 except for HighSchoolRate and Micropolitan.
 R-squared = 0.8507
 Adjusted R-squared = 0.8470
@@ -262,4 +274,46 @@ The initial multiple linear regression model included 14 predictors representing
 
 ---------
 Regression Diagnostics
+
+```{r}
+par(mfrow = c(2, 2))
+plot(full_model)
+car::vif(full_model)
+MASS::boxcox(full_model)
+
+library(lmtest)
+
+bptest(full_model)
+shapiro.test(residuals(full_model))
+
+
+```
+
+```{r}
+sqrt_model <- lm(
+  sqrt(MedianIncome) ~ BachelorRate + HighSchoolRate +
+    UnempRate2026 + MedianHomeValue +
+    HomeownershipRate + BroadbandRate +
+    CommuteTime + UninsuredRate +
+    Age65Plus + Under18 +
+    AvgTemp + AnnualPrecip +
+    MetroStatus + CensusRegion,
+  data = cleaned
+)
+par(mfrow = c(2, 2))
+plot(sqrt_model)
+
+bptest(sqrt_model)
+shapiro.test(residuals(sqrt_model))
+
+par(mfrow = c(2, 2))
+plot(cleaned$MedianHomeValue, residuals(sqrt_model))
+abline(h = 0)
+plot(cleaned$BachelorRate, residuals(sqrt_model))
+abline(h = 0)
+plot(cleaned$UnempRate2026, residuals(sqrt_model))
+abline(h = 0)
+plot(cleaned$BroadbandRate, residuals(sqrt_model))
+abline(h = 0)
+```
 
