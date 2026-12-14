@@ -10,7 +10,7 @@ knitr::opts_chunk$set(echo = TRUE)
 ```
 
 Setup
-```{r}
+```{r, message = FALSE}
 
 library(ggplot2)
 library(dplyr)
@@ -23,10 +23,6 @@ library(patchwork)
 ```{r}
 original <- read.csv("data/County Data.csv")
 original[original$BachelorRate > original$HighSchoolRate, ]
-
-plot(original$PerCapitaIncome, original$MedianIncome,
-     xlab = "Per Capita Income",
-     ylab = "Median Household Income")
 ```
 We want to fix the data for swapped values in HighSchoolRate and BachelorRate in Benton County, MO
 
@@ -34,14 +30,13 @@ We want to fix the data for swapped values in HighSchoolRate and BachelorRate in
 cleaned <- read.csv("County_Data_Cleaned.csv")
 ```
 
--------------------
-EDA
+# EDA
 
 ```{r}
 
-variable <- "AnnualPrecip"
+variable <- "MedianHomeValue"
 
-ggplot(cleaned, aes(y = .data[[variable]])) +
+ggplot(original, aes(y = .data[[variable]])) +
   geom_boxplot(fill = "steelblue", alpha = 0.7) +
   labs(
     title = paste("Distribution of", variable),
@@ -52,43 +47,27 @@ ggplot(cleaned, aes(y = .data[[variable]])) +
 
 library(dplyr)
 
-bottom_5 <- cleaned %>%
-  slice_min(order_by = .data[[variable]], n = 5) %>%
-  select(County, State, all_of(variable))
-
-# Top 5 counties
-top_5 <- cleaned %>%
+top_5 <- original %>%
   slice_max(order_by = .data[[variable]], n = 5) %>%
   select(County, State, all_of(variable))
 
-# Display results
-bottom_5
 top_5
+```
+The code above shows the boxplot for each individual variable. By examining every variable, we are able to identify extreme outliers like the one above, where the MedianHomeValue for Richmond County NY is inaccurate. We then obtained the corrected value and update it in our 'cleaned' csv file.
 
+```{r}
 Q1 <- quantile(cleaned[[variable]], 0.25)
 Q3 <- quantile(cleaned[[variable]], 0.75)
 IQR_value <- IQR(cleaned[[variable]])
 
 lower_bound <- Q1 - 1.5 * IQR_value
 upper_bound <- Q3 + 1.5 * IQR_value
-
-cleaned %>%
-  filter(.data[[variable]] > lower_bound) %>%
-  select(County, State, all_of(variable)) %>%
-  arrange(desc(.data[[variable]]))
-
 ```
 
-the code above shows boxplot for each individual variable (just change the variable) to watch for outliers
-
 ```{r}
-summary(cleaned)
 colSums(is.na(cleaned))
 sum(duplicated(cleaned))
 ```
-
-Summary Statistics: No immediate data quality issues
-Some variables seem right skewed: MedianIncome, PerCapitalIncome, MedianHomeValue, MedianRent, LaborForce2026, Unemployed2026
 
 ```{r}
 cleaned %>%
@@ -109,6 +88,10 @@ cleaned %>%
        x = NULL) +
   theme_minimal()
 ```
+
+Summary Statistics: No immediate data quality issues.
+
+Some variables seem right skewed: MedianIncome, PerCapitalIncome, MedianHomeValue, MedianRent, LaborForce2026, Unemployed2026
 
 Potential Multicollinearity may exist between:
 MedianHomeValue and MedianRent, UnempRate2025 and UnempRate2026, LaborForce2026 and Unemployed2026, 
@@ -254,8 +237,8 @@ Climate variables and several demographic variables have relatively weak margina
 
 The correlation analysis identified pairs of highly correlated predictors, particularly LaborForce2026 and Unemployed2026 (0.9805), UnempRate2025 and UnempRate2026 (0.8593), and MedianHomeValue and MedianRent (0.8454). To reduce potential multicollinearity and redundant information, we will initially retain UnempRate2026 and MedianHomeValue while excluding their highly correlated counterparts. BachelorRate and HighSchoolRate will both be retained due to their moderate correlation of 0.5521. Further assessment of multicollinearity will be conducted using VIF.
 
--------------------
-MLR
+
+# MLR
 ```{r}
 cleaned$MetroStatus <- factor(cleaned$MetroStatus)
 cleaned$CensusRegion <- factor(cleaned$CensusRegion)
@@ -288,8 +271,8 @@ Overall F-test rejects the null hypothesis that all slope coefficients are zero 
 One interesting thing to note is that HighSchoolRate isn't significant despite it having a somewhat positive marginal correlation with income. Also, weakly correlated predictors became significant which shows it was a good call not to immediately exclude predictors based on their individual correlation with income.
 The initial multiple linear regression model included 14 predictors representing educational, economic, demographic, geographic, and environmental characteristics. The model achieved an R-squared of 0.8507 and an adjusted R-squared of 0.8470, explaining approximately 85.07% of the observed variation in median household income. The overall F-test was statistically significant, with an F-statistic of 229.9 and a p-value less than 0.001. Most regression coefficients were statistically significant at the 0.05 significance level, with the exceptions of HighSchoolRate and the Micropolitan indicator. Further regression diagnostics will be conducted before modifying the model.
 
----------
-Regression Diagnostics
+
+# Regression Diagnostics
 
 ```{r}
 par(mfrow = c(2, 2))
@@ -343,7 +326,6 @@ log_home_model <- lm(
   data = cleaned
 )
 
-summary(log_home_model)
 
 AIC(sqrt_model, log_home_model)
 BIC(sqrt_model, log_home_model)
@@ -363,7 +345,6 @@ quadratic_model <- lm(
   data = cleaned
 )
 
-summary(quadratic_model)
 
 anova(sqrt_model, quadratic_model)
 
@@ -394,7 +375,6 @@ reduced_model <- lm(
   data = cleaned
 )
 
-summary(reduced_model)
 
 anova(reduced_model, quadratic_model)
 
@@ -419,7 +399,6 @@ interaction_model <- lm(
   data = cleaned
 )
 
-summary(interaction_model)
 
 anova(reduced_model, interaction_model)
 
@@ -437,7 +416,6 @@ max(cooks.distance(interaction_model))
 
 final_model <- interaction_model
 
-summary(final_model)
 confint(final_model)
 ```
 
