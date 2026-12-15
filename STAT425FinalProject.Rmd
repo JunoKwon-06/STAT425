@@ -288,6 +288,8 @@ bptest(full_model)
 shapiro.test(residuals(full_model))
 ```
 
+Performed initial regression diagnostics to determine multicollinearity and whether statistical assumptions were violated, once violations confirmed a Box-Cox test to determine best transformation to meditate the violations. 
+
 ```{r}
 sqrt_model <- lm(
   sqrt(MedianIncome) ~ BachelorRate + HighSchoolRate +
@@ -304,11 +306,14 @@ plot(sqrt_model)
 
 bptest(sqrt_model)
 shapiro.test(residuals(sqrt_model))
-
-
 # Deleted full model AIC BIC comparisons because they have different response scales, other AIC BIC comparisons are fine since they use the same response transformation and observations.
 
+```
 
+The Box-Cox test suggested a sqaure root transformation would help with the violations, and so it was performed and showed measurable improvements in all the test results, despite lingering violations.
+
+
+```{r}
 reduced_model <- lm(
   sqrt(MedianIncome) ~ BachelorRate + HighSchoolRate +
     UnempRate2026 + MedianHomeValue +
@@ -334,7 +339,12 @@ bptest(reduced_model)
 shapiro.test(residuals(reduced_model))
 
 max(cooks.distance(reduced_model))
+```
 
+A 0.05% backwards elimination rule was followed to reduce the complexity of the model without sacrificing significance. While the F-test did show a drop a significance, we decided to continue with the reduced model due to the results of AIC and BIC.
+
+
+```{r}
 interaction_model <- lm(
   sqrt(MedianIncome) ~ BachelorRate * MetroStatus +
     HighSchoolRate + UnempRate2026 +
@@ -364,6 +374,9 @@ final_model <- interaction_model
 
 confint(final_model)
 ```
+
+An interaction model was created in order to measure the relationship between Bachelor rates and Metropolitan status, which resulted in a significantly better model that performed measurably better on all tests and returned the model to be significant by the F test.
+
 
 ```{r}
 p1 <- ggplot(full_model, aes(.fitted, .resid)) +
@@ -397,6 +410,7 @@ p4 <- ggplot(sqrt_model, aes(sample = .stdresid)) +
 (p1 + p2) / (p3 + p4)
 ```
 
+Larger plots of the initial and square rooted model fittred residuals for the report.
 
 ```{r}
 final_model <- interaction_model
@@ -405,4 +419,6 @@ summary(final_model)
 confint(final_model)
 drop1(final_model, test = "F")
 ```
+
+Final model with summary, confidence interval 
 
