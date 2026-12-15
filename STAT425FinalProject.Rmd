@@ -306,14 +306,13 @@ bptest(sqrt_model)
 shapiro.test(residuals(sqrt_model))
 
 
-AIC(sqrt_model, full_model)
-BIC(sqrt_model, full_model)
+# Deleted full model AIC BIC comparisons because they have different response scales, other AIC BIC comparisons are fine since they use the same response transformation and observations.
 
 
 reduced_model <- lm(
   sqrt(MedianIncome) ~ BachelorRate + HighSchoolRate +
     UnempRate2026 + MedianHomeValue +
-    HomeownershipRate + BroadbandRate +
+    HomeownershipRate +
     BroadbandRate +
     CommuteTime +
     Age65Plus + Under18 +
@@ -364,5 +363,13 @@ max(cooks.distance(interaction_model))
 final_model <- interaction_model
 
 confint(final_model)
+```
+
+```{r}
+final_model <- interaction_model
+
+summary(final_model)
+confint(final_model)
+drop1(final_model, test = "F")
 ```
 
