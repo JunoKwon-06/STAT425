@@ -3,6 +3,7 @@ title: "STAT425 Final Project"
 author: "Mino Wang, Juno Kwon, Alex Huang"
 date: "2026-12-03"
 output:
+  pdf_document: default
   html_document:
     df_print: paged
 ---
@@ -418,6 +419,15 @@ final_model <- interaction_model
 summary(final_model)
 confint(final_model)
 drop1(final_model, test = "F")
+
+#verify multicollinearity is still acceptable
+car::vif(final_model)
+
+plot(final_model)
+cooks.distance(final_model)
+
+ggeffects::ggpredict(final_model, terms = c("BachelorRate", "MetroStatus"))
+confint(final_model)
 ```
 
 Final model with summary, confidence interval 
