@@ -366,6 +366,39 @@ confint(final_model)
 ```
 
 ```{r}
+p1 <- ggplot(full_model, aes(.fitted, .resid)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(se = FALSE, color = "red") +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(title = "Initial Model",
+       x = "Fitted Values", y = "Residuals")
+
+p2 <- ggplot(sqrt_model, aes(.fitted, .resid)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(se = FALSE, color = "red") +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(title = "Square Root Model",
+       x = "Fitted Values",
+       y = "Residuals")
+
+p3 <- ggplot(full_model, aes(sample = .stdresid)) +
+  stat_qq() +
+  stat_qq_line(color = "red") +
+  labs(x = "Theoretical Quantiles",
+       y = "Standardized Residuals")
+
+p4 <- ggplot(sqrt_model, aes(sample = .stdresid)) +
+  stat_qq() +
+  stat_qq_line(color = "red") +
+  labs(x = "Theoretical Quantiles",
+       y = "Standardized Residuals")
+
+# Combining diagnostic plots
+(p1 + p2) / (p3 + p4)
+```
+
+
+```{r}
 final_model <- interaction_model
 
 summary(final_model)
